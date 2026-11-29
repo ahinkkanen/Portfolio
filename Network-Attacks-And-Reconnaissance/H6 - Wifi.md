@@ -101,6 +101,25 @@ Lähdin tarkastelemaan aiemmin käytetyn komennon ````sudo airodump-ng wlan0mon 
 <img width="1010" height="1474" alt="image" src="https://github.com/user-attachments/assets/eaa08ba8-d212-414d-8c00-347e5796a9ed" />
 
 
+#### 04. What is the ESSID of the hidden AP (mac F0:9F:C2:6A:88:26)?
+
+Tässä etsin ````sudo airodump-ng wlan0mon -w ~/wifi/scan --manufacturer --wps --band abg```` -komennon tulosteesta halutun MAC-osoitteen. Se löytyi. Tässä tehtävässä seurasin tehtävän ````walktrough```` -ohjeita, koska en ollut varma miten tehtävän ratkoisi. 
+
+<img width="2446" height="1454" alt="image" src="https://github.com/user-attachments/assets/311f97d8-0e86-49b4-ae0a-d68e7239e451" />
+
+
+Ajettuani komento ````sudo mdk4 wlan0mon p -t F0:9F:C2:6A:88:26 -f ~/wifi-rockyou.txt```` sain halutun SSID:n vastaukseksi.
+
+<img width="1986" height="538" alt="image" src="https://github.com/user-attachments/assets/943c338f-6337-4abb-b605-9472583226c2" />
+
+####
+
+<img width="980" height="1512" alt="image" src="https://github.com/user-attachments/assets/5c4add71-5729-4f84-a59e-01551d38e820" />
+
+### Tällä kertaa ei ollut aikaa tehdä enempää tehtäviä, mutta aion varmasti jatkaa tehtävien tekoa tulevaisuudessa paremmalla ajalla.
+
+
+
 ## b) Kirjoita raportti siitä mitä opit ja mitkä asia yllättivät sinut kun tutustuit harjoitukseen.
 
 
