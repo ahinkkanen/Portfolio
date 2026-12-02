@@ -1,7 +1,7 @@
 # H7 Analyysi
 
 
-x) 
+## x) Luntti.
 
 
 
@@ -10,7 +10,7 @@ x)
 
 
 
-a)
+## a) Analysoi signaali.
 
 Minulla ei ollut tehtävän teko hetkellä saatavilla pahemmin mitään signaaleja nopeasti, joten suuntasin ````wiki.wireshark.org```` -sivustolle ja sieltä etsin harjoitus käyttöön olevan WiFi-signaalin analysoitavaksi. Valintani oli ````wpa-Induction.pcap````. Latasin sen sivustolta koneelleni.
 
