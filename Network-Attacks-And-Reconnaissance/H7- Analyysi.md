@@ -57,3 +57,9 @@ Kyllä on. Tämä ongelma on itse asiassa erittäin hyvä esimerkki siitä, miks
 
 Mikä yllätti?
 Eniten yllätti se, kuinka paljon tietoa Wiresharkista löytyi pelkästään "Management"-kehyksistä (kuten juuri Beaconit). Koska kyseessä on harjoitustiedosto, se ei sisältänyt oikeaa salasanaa tai WPA3-kättelyä, mutta se osoitti konkreettisesti, että verkon perustiedot ovat aina julkisesti nähtävillä. Tämä vahvisti käsitystä siitä, että WLANin turvallisuutta ei voi koskaan perustaa verkon piilotteluun (esim. SSID:n piilottamiseen), koska radioaallot leviävät ympäristöön ja ne on aina mahdollista kaapata.
+
+
+
+## Lähteet:
+
+
