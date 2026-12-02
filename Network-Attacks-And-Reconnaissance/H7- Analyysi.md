@@ -12,9 +12,28 @@ x)
 
 a)
 
+Minulla ei ollut tehtävän teko hetkellä saatavilla pahemmin mitään signaaleja nopeasti, joten suuntasin ````wiki.wireshark.org```` -sivustolle ja sieltä etsin harjoitus käyttöön olevan WiFi-signaalin analysoitavaksi. Valintani oli ````wpa-Induction.pcap````. Latasin sen sivustolta koneelleni.
+
+
 <img width="2880" height="1800" alt="image" src="https://github.com/user-attachments/assets/28c56245-a4aa-4f8f-bbb2-fb28d18bc50a" />
 
+#### 
+
+Tein harjoitusta varten uuden kansion ja siirsin tiedoston sinne.
+
+````
+mkdir H7
+
+mv ~/Downloads/wpa-Induction.pcap ~/H7
+````
+
 <img width="2880" height="1800" alt="image" src="https://github.com/user-attachments/assets/46627b36-8cd3-4dd7-a380-5ff540efbb05" />
+
+Seuraavaksi avasin ````Wiresharkilla```` tiedoston.
+
+````
+wireshark wpa-Induction.pcap
+````
 
 <img width="2880" height="1800" alt="image" src="https://github.com/user-attachments/assets/2e1e0e55-09bc-4272-93e1-2da236569c53" />
 
