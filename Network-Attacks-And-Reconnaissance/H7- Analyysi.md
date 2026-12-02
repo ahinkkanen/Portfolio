@@ -37,6 +37,9 @@ wireshark wpa-Induction.pcap
 
 <img width="2880" height="1800" alt="image" src="https://github.com/user-attachments/assets/2e1e0e55-09bc-4272-93e1-2da236569c53" />
 
+
+#### 
+
 Tämä valitsemani signaalij pätkä sisältää 802.11 -standardin mukaista langatonta liikennettä. Koska analysoitavana ei ollut omaa verkkoni, tutkiminen ja sen julkaisu on turvallista ilman, että kenenkään oikeita tietoja päätyy julkiseen repooni. Analyysityökaluna käytin ainoastaan Wiresharkia.
 
 Wiresharkista näin heti, että suurin osa liikenteestä on niin sanottuja Beacon -kehyksiä. Ne ovat tukiaseman ````Access Point```` lähettämiä ````"mainoksia"````, joilla se kertoo verkosta kaikille lähialueen laitteille. Pelkästään näitä kehyksiä tutkimalla selvisi erittäin nopeasti:
