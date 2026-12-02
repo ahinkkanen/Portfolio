@@ -4,14 +4,6 @@
 ## x) Luntti.
 
 
-# Luntti: Network Attacks and Reconnaissance (H1–H7)
-
-> Koottu kurssin omista harjoituksista (H1–H6) ja niiden tuottamista havainnoista.
-> Tarkoitus: toimia käytännönläheisenä "cheat sheet" -muistilistana verkkoliikenteen
-> analyysiin, manipulointiin ja purkamiseen ilman teknisiä testejä tietokoneella.
-
----
-
 ## 1. Sähkömagneettinen spektri ja radiotekniikan perusteet (H1)
 
 - Spektri jakautuu karkeasti: radioaallot (matala taajuus, FM/AM) → mikroaallot
