@@ -294,18 +294,18 @@ Wiresharkista näin heti, että suurin osa liikenteestä on niin sanottuja Beaco
 
 * Tukiaseman osoite (BSSID): Cisco-Linksys -valmistajan laite
 
-* Kanava: Kanava, jolla verkko toimii
 ````
 
-Tämä ongelma on itse asiassa erittäin hyvä esimerkki siitä, miksi langattoman verkon tiedustelu on niin tehokasta. Pelkästään passiivisesti kuuntelemalla (ilman että kirjautuu verkkoon tai lähettää itse mitään) saa selville verkon rakenteen kannalta kriittiset tiedot. Tieto on toimintakelpoista, koska:
+Tässä on mielestäni erittäin hyvä esimerkki siitä, miksi langattoman verkon tiedustelu on niin tehokasta. Pelkästään passiivisesti kuuntelemalla eli ilman, että kirjautuu verkkoon tai lähettää itse mitään saa jo selville verkon rakenteen kannalta kriittiset tiedot. 
 
-* Kanavan ja BSSID:n avulla hyökkääjä voi kohdistaa jatkotoimenpiteet (kuten deauth-hyökkäyksen tai kättelyn kaappauksen) juuri oikealle taajuudelle ja laitteelle.
 
-* Valmistajan perusteella voidaan päätellä reitittimen malli ja etsiä siihen liittyviä tunnettuja haavoittuvuuksia.
+### Hyökkäyspinta-alaa kasvattamista
 
-Mikä yllätti?
-Eniten yllätti se, kuinka paljon tietoa Wiresharkista löytyi pelkästään "Management"-kehyksistä (kuten juuri Beaconit). Koska kyseessä on harjoitustiedosto, se ei sisältänyt oikeaa salasanaa tai WPA3-kättelyä, mutta se osoitti konkreettisesti, että verkon perustiedot ovat aina julkisesti nähtävillä. Tämä vahvisti käsitystä siitä, että WLANin turvallisuutta ei voi koskaan perustaa verkon piilotteluun (esim. SSID:n piilottamiseen), koska radioaallot leviävät ympäristöön ja ne on aina mahdollista kaapata.
+````
+* Kanavan ja BSSID:n avulla hyökkääjä voi kohdistaa jatkotoimenpiteet, kuten deauth-hyökkäyksen tai kättelyn kaappauksen juuri oikealle taajuudelle ja laitteelle.
 
+* Valmistajan perusteella voidaan päätellä reitittimen malli ja etsiä siihen liittyviä tunnettuja haavoittuvuuksia ja payloadeja, joita jo olemassa.
+````
 
 
 ## Lähteet:
