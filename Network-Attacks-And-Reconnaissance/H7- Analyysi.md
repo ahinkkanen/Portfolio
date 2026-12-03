@@ -3,257 +3,203 @@
 
 ## x) Luntti.
 
+### 1. Radiospektri & WebSDR / ADS-B (H1)
+Spektri: radioaallot (FM/AM) → mikroaallot (BT/WiFi/4G/5G) → IR → röntgen/sädehoito.
+Käänteinen suhde: ↑ aallonpituus ↔ ↓ taajuus ↔ ↑ läpäisevyys, ↓ nopeus/kantama datalle.
+Aallonpituuden laskukaava: λ = c / f, c ≈ 299 792 458 m/s.
+WebSDR (websdr.org): valitse kanava → vieritä taajuutta signaalin voimakkuusmittarista → vaihda modulaatiota (LSB/USB/AM/FM) signaalin tyypin mukaan.
+LSB/USB: kaukaiset/heikot signaalit (amatööriradio, lyhytaalto).
+AM: lähempänä olevat yleisradiokanavat.
+ADS-B-seuranta: globe.adsbexchange.com — hex-koodi, kutsutunnus, rekisteri, barometrinen korkeus kaikki julkisesti saatavilla ilman mitään kirjautumista.
+Oma lisäys
+RTL-SDR-tikuilla pääsee itse vastaanottamaan ADS-B:tä: rtl_adsb tai dump1090 --interactive.
+433/868/915 MHz ISM-taajuudet (IoT, kaukosäätimet, sääasemat) linkittyvät suoraan H3:een — sama laitteisto (RTL-SDR/HackRF) kattaa kaiken tässä osiossa.
 
-## 1. Sähkömagneettinen spektri ja radiotekniikan perusteet (H1)
+### 2. Wireshark / tcpdump / tshark (H2)
+Kaappaus
+sudo wireshark                                    # GUI, valitse liitäntä
+sudo wireshark -i wlan0mon &
+wireshark tiedosto.pcap
+sudo tcpdump -i eth0 -w cap.pcap
+sudo tcpdump -i eth0 -w cap.pcap -s 0              # ei truncate
+sudo tcpdump -i eth0 -n port 80 -A                 # tulosta HTTP teksti suoraan
+sudo tshark -i eth0 -w cap.pcap -a duration:60
+tshark -r cap.pcap -Y "http.request"
+tshark -r cap.pcap -T fields -e ip.src -e ip.dst -e frame.time
+Linux-verkkokomennot
+ip a                       # liitännät (en*=Ethernet, wl*=WLAN, lo=loopback, systemd-nimeää)
+ip route
+iwconfig
+arp -n
+Hyödylliset display-suodattimet
+dns.flags.response == 0                           # lähtevät DNS-kyselyt
+dns.flags.response == 1
+tls.handshake.type == 1                           # Client Hello
+tls.handshake.extensions_server_name              # SNI — paljastaa kohteen vaikka DNS salattu (DoH/DoT)
+http.request
+http contains "password"
+ftp or ftp-data or telnet                         # selväkieliset protokollat, hae aina ensin
+icmp
+arp.duplicate-address-detected                    # ARP-myrkytyksen merkki
+tcp.flags.syn==1 and tcp.flags.ack==0              # SYN flood / scan -jälki
+tcp.analysis.retransmission
+eapol                                             # WPA-kättely
+wlan.fc.type_subtype == 0x08                      # Beacon frame
+wlan.fc.type_subtype == 0x0c                      # Deauth frame
+Data/credential extraction
+File > Export Objects > HTTP            # purkaa siirretyt tiedostot
+Follow > TCP/HTTP/TLS Stream            # koko istunto luettavaksi
+tshark -r cap.pcap --export-objects http,./out/
+strings cap.pcap | grep -i pass
+TCP/IP-kerrokset (muista nimetä analyysissä aina kaikki neljä)
+Linkkikerros: Ethernet II, MAC-osoitteet
+Internetkerros: IPv4/IPv6, src/dst-osoite
+Kuljetuskerros: TCP/UDP, src/dst-portti
+Sovelluskerros: TLS/HTTP/DNS/...
+Oma lisäys
+Satunnaistettu/yksityinen MAC: jos toinen heksamerkki on 2, 6, A tai E (esim. 02:xx:..), osoite on lokaalisti hallittu/satunnaistettu → maclookup.app ei anna valmistajaa, täysin normaalia modernissa laitteessa/VM:ssä.
+QUIC = UDP/443, TLS/HTTPS = TCP/443. Paljon UDP/443-liikennettä Google/YouTube-palvelimille = QUIC.
+tls.handshake.extensions_server_name on tehokkaampi kuin pelkkä DNS-suodatin, koska toimii myös kun DNS on salattu.
 
-- Spektri jakautuu karkeasti: radioaallot (matala taajuus, FM/AM) → mikroaallot
-  (Bluetooth, WiFi, 4G/5G) → infrapuna → korkeimmat taajuudet (röntgen, sädehoito).
-- **Käänteinen suhde:** aallonpituus kasvaa ↔ taajuus laskee ↔ läpäisevyys kasvaa
-  mutta nopeus (tiedonsiirto) laskee. Lyhyempi aallonpituus = parempi nopeus,
-  huonompi läpäisy, pienempi antenni.
-- **WebSDR** (websdr.org) mahdollistaa minkä tahansa nettiin kytketyn SDR-vastaanottimen
-  kuuntelun selaimella — hyödyllinen passiiviseen radioliikenteen tiedusteluun ilman
-  omaa laitteistoa.
-- Modulaatiotyypit vaikuttavat kuuluvuuteen: **LSB** (kaukaiset/heikot signaalit),
-  **AM** (lähempänä olevat, selkeä puhe).
-- **ADS-B** (lentokoneiden paikannusjärjestelmä): lentokone lähettää oman sijaintinsa,
-  tunnisteensa, korkeutensa ja suuntansa radioaaltoina → julkisesti seurattavissa
-  esim. globe.adsbexchange.com. Sotilaskoneissa data usein naamioitu (n/a-kentät).
-- **Muistisääntö:** mitä alempi taajuus, sitä kauemmas ja läpi esteiden kantaa, mutta
-  hitaammin ja vähemmän dataa.
+### 3. RF-signaalien demodulointi: rtl_433 & URH (H3)
+rtl_433
+sudo apt install rtl-433
+rtl_433                                    # live-kuuntelu, oletustaajuus 433.92M
+rtl_433 -f 868.3M                          # eri taajuus
+rtl_433 -r tiedosto.cu8                    # analysoi tallennettu tiedosto
+rtl_433 tiedosto.cs8 -s 2M -f 433.92M      # jos sample rate/taajuus poikkeaa oletuksesta (-s = sample rate)
+rtl_433 -A                                 # analyze mode: tuntemattoman protokollan pulssianalyysi
+rtl_433 -F json                            # JSON-output jatkokäsittelyyn
 
-### Oma lisäys
-- Aallonpituuden ja taajuuden yhteys: `λ = c / f` (c = valonnopeus ≈ 3×10⁸ m/s).
-  Tätä kannattaa osata laskea ulkoa ilman laskuria H3-tyylisiin pohdintoihin.
-- SDR-vastaanottimia (esim. RTL-SDR -tikut) käytetään laajasti myös lentoliikenteen,
-  sääbaluunien ja IoT-laitteiden (433/868/915 MHz) passiiviseen tiedusteluun — tämä
-  linkittyy suoraan H3:n rtl_433-harjoitukseen.
+Tiedostomuoto-muunnos (URH .complex16s ↔ rtl_433 .cs8, sama raakaformaatti):
 
----
+cp nauhoitus.complex16s nauhoitus.cs8
+URH (Universal Radio Hacker)
+sudo apt install pipx
+pipx install urh
+pipx ensurepath
+urh
 
-## 2. Wireshark ja TCP/IP-liikenteen sieppaus (H2)
+GUI-workflow: avaa tiedosto → Signal View → Demodulated (bittitaso, raakabittien kestot µs) → Analysis (protokollan automaattinen tunnistus) → Generator (signaalin rakennus/replay-lähetys). Info-painike (sininen, vas. yläkulma) näyttää keston, sample countin ja taajuuden suoraan tiedostosta.
 
-- Wireshark = johtava verkkoliikenteen sniffaustyökalu. Sininen evä = aloita kaappaus,
-  punainen neliö = lopeta.
-- Linux-verkkoliittymien nimeämiskäytäntö (systemd): `en*` = kiinteä Ethernet,
-  `wl*` = WLAN, `lo` = loopback.
-- Peruskomennot liittymien tarkasteluun: `ip a`, `ip route`.
-- **TCP/IP-kerrokset yhdessä paketissa:**
-  - Sovelluskerros: esim. TLS 1.3
-  - Kuljetuskerros: TCP, lähde-/kohdeportti (esim. 443 = HTTPS)
-  - Internetkerros: IPv4/IPv6, lähde- ja kohdeosoite
-  - Linkkikerros: Ethernet II, MAC-osoitteet
-- Nykyliikenne on valtaosin salattua: **TLS** ja **QUIC** ovat yleisimmät — "selkeää"
-  HTTP-liikennettä on nykyään harvinaista löytää.
-- Vaikka liikenne on salattua, **DNS-kyselyt** paljastavat usein mitä sivustoja
-  käyttäjä selaa, vaikka itse sisältö on salattu.
-- Hyödyllisiä Wireshark-suodattimia:
-  - `dns.flags.response == 0` → lähtevät DNS-kyselyt
-  - `tls.handshake.type == 1` → TLS Client Hello -viestit (paljastaa mihin
-    palvelimiin yritetään yhteyttä)
-  - `http` → selkeä HTTP-liikenne
-  - `icmp` → ping-liikenne
-- **MAC-osoitteen valmistajan selvitys** (esim. maclookup.app) ei aina toimi —
-  satunnaistetut/yksityiset MAC-osoitteet (privacy MAC, yleistä mobiililaitteissa
-  ja virtuaalikoneissa) eivät paljasta valmistajaa.
+Oma lisäys
+Työnkulku CTF:ssä: kaappaa/saa tiedosto → tarkista tiedostopääte+taajuus (usein tiedoston nimessä, esim. 433_92MHz-2MSps) → aja ensin rtl_433 automaattitunnistukseen → jos ei tunnista, URH:iin manuaaliseen bittianalyysiin.
+Toistuva sama House Code/ID kolmesti/neljästi peräkkäin = tarkoituksellinen redundanssi (varmistetaan perillemeno), ei kolme eri laitetta.
+Monilla halvoilla 433 MHz -laitteilla ei ole rolling code -suojausta → raakasignaalin tallennus + suora toisto (replay) toimii sellaisenaan.
 
-### Oma lisäys
-- Satunnaistettu MAC-osoite tunnistaa toisesta bitistä: jos osoitteen toinen
-  heksadesimaalimerkki on **2, 6, A tai E** (esim. `02:xx:xx...`), kyseessä on
-  todennäköisesti lokaalisti hallittu/satunnaistettu osoite, ei valmistajan
-  antama — tämä selittää H2g:n tuloksen.
-- QUIC kulkee UDP:n päällä (portti 443), kun taas perinteinen TLS/HTTPS kulkee
-  TCP:n päällä — jos Wireshark-suodattimessa näkyy paljon UDP/443-liikennettä
-  Googlen/YouTuben palvelimille, kyse on todennäköisesti QUIC:sta.
-- Hyödyllinen lisäsuodatin tiedustelussa: `tls.handshake.extensions_server_name`
-  paljastaa SNI-kentästä kohdepalvelimen nimen, vaikka muu liikenne on salattu —
-  tehokkaampi kuin pelkkä DNS-kysely, koska toimii myös silloin kun DNS on
-  salattu (DoH/DoT).
+### 4. NFC / RFID (H4)
+Taajuusluokat (muista ulkoa):
+LF 125 kHz: vanhat kulkukortit, eläinsirut — ei salausta, helposti kloonattavissa.
+HF 13,56 MHz: NFC, Mifare (bussikortit, kirjastokortit) — osa salattu (DESFire), osa ei (Classic = tunnetusti murrettavissa).
+UHF 860–960 MHz: pitkä kantama, logistiikka.
+APDU-rakenne (ISO/IEC 7816-4):
+Komento: CLA INS P1 P2 [Lc Data] [Le]
+Vastaus: [Data] SW1 SW2 — 90 00 = onnistui.
+Relay-hyökkäys: APDU-viestit välitetään reaaliajassa kortin ja lukijan välillä ilman salauksen murtoa.
+Työkaluja
+Androidilla/iOS:
+NFC Tools (App Store / Play Store)         # lue/kirjoita tagit
 
----
+Linuxilla (jos NFC-lukija kytketty):
+nfc-list                                   # libnfc: listaa lähellä olevat tagit
+nfc-poll
+mfoc -O dump.mfd                           # Mifare Classic -avainten/datan purku (heikko salaus)
+mfdread / mfdwrite                         # Mifare Classic dump-työkalut
+Oma lisäys
+Puolustus relay-hyökkäystä vastaan: RFID-suojattu lompakko/kotelo (estää fyysisen kantaman sisäisen luvun), koska hyökkäys vaatii lukijan fyysisesti lähelle korttia.
+Mifare Classic -kortit murrettavissa mfoc/mfcuk-työkaluilla heikon avainalgoritmin takia — CTF:ssä ensimmäinen asia mitä kokeilla jos kortti on Mifare Classic.
 
-## 3. Radiosignaalien demodulointi ja analysointi (H3)
+### 5. ARP-myrkytys, ICMP Spoofing, TCP Hijacking, SYN Flood (H5)
+Mininet-ympäristön pystytys
+ryu-manager ryu.app.simple_switch_13
+sudo mn --topo single,3 --mac --switch ovsk --controller remote
+pingall                                            # testaa yhteydet
+xterm h1                                           # avaa host-terminaali
+ARP-myrkytys
+arp -n                                             # ARP-taulu ennen/jälkeen
+sudo arpspoof -i eth0 -t 10.0.0.1 10.0.0.2          # dsniff-paketin työkalu
+ettercap -T -M arp:remote /10.0.0.1// /10.0.0.2//   # vaihtoehto GUI/CLI
+sshesame -port 22 -listen_address 0.0.0.0           # väärennetty SSH-palvelin kredentiaalien sieppaukseen
+ssh-keygen -R <host>                                # poista vanha host-avain jos uhri yhdistää "oikeaan" koneeseen myrkytyksen jälkeen
 
-- **rtl_433**: avoimen lähdekoodin ohjelma 433/868/915 MHz ISM-taajuuksilla
-  toimivien IoT-laitteiden (sääasemat, kaukosäätimet, hälyttimet) signaalien
-  dekoodaukseen.
-  - Asennus: `sudo apt install rtl-433`
-  - Ajo tiedostosta: `rtl_433 -r tiedosto.cs8`
-  - Jos tiedosto on eri näytteenottotaajuudella/keskitaajuudella kuin oletus,
-    pitää antaa parametrit: `rtl_433 tiedosto.cs8 -s 2M -f 433.92M`
-    (`-s` = sample rate, `-f` = keskitaajuus)
-- **URH (Universal Radio Hacker)**: graafinen työkalu radiosignaalien kaappaukseen,
-  demodulointiin ja bittitason analyysiin.
-  - Asennus: `pipx install urh`
-  - Signal View → Demodulated näyttää raa'at bitit ja niiden kestot (µs-tasolla).
-- Tiedostomuodot eroavat työkalujen välillä: URH tallentaa `.complex16s`,
-  rtl_433 odottaa `.cs8`/`.cu8` — muunnos onnistuu pelkällä tiedostopäätteen
-  vaihdolla (`cp tiedosto.complex16s tiedosto.cs8`), koska kyse on samasta
-  raakadatan formaatista, vain eri nimellä.Network-Attacks-And-Reconnaissance
-- Samaa komentoa toistetaan usein 2–4 kertaa (esim. KlikAanKlikUit, Proove,
-  Nexa) — tämä on tarkoituksellinen **redundanssi**, jolla varmistetaan, että
-  viesti menee perille, vaikka yksi lähetys häviäisi.
-- **House Code / ID** erottaa fyysisen laitteen, vaikka protokolla/"merkki"
-  näyttäisi eri työkaluissa erilaiselta.
+Toimintaperiaate: väärät ARP-vastaukset → kohteet luulevat toisen IP:n kuuluvan hyökkääjän MAC:lle → liikenne kulkee hyökkääjän kautta (MITM).
 
-### Oma lisäys
-- rtl_433 ja URH ovat usein ketjutettavissa: URH:lla kaapataan ja tarkastellaan
-  raakasignaali, rtl_433:lla tehdään nopea automaattinen protokollatunnistus.
-  Käytännön työnkulku: kaappaa → tarkista tiedostomuoto/taajuus → aja rtl_433
-  automaattiseen tunnistukseen → jos ei tunnistu, siirry URH:iin manuaaliseen
-  bittianalyysiin.
-- Monilla halvoilla 433 MHz -laitteilla (esim. autotallien ovenavaajat, vanhat
-  kodin hälyttimet) ei ole minkäänlaista salausta tai rolling code -suojausta,
-  jolloin signaalin voi teoriassa nauhoittaa ja toistaa suoraan (replay attack)
-  — tämä on käytännön esimerkki siitä, miksi näiden laitteiden tiedustelu on
-  turvallisuusmielessä merkityksellistä.
+ICMP Spoofing
+python sniff_icmp.py          # (labran oma skripti) kuuntele ICMP echo request/reply
+ping 10.0.0.1                 # generoi liikennettä toiselta hostilta
+hping3 -1 -a <spoofed_ip> <target>   # väärennetty lähdeosoite ICMP-paketissa
 
----
+Periaate: ICMP ei sisällä todennusta → kuka tahansa verkossa voi väärentää lähdeosoitteen.
 
-## 4. NFC ja RFID (H4)
+TCP Session Hijacking
+python tcp_server.py
+python tcp_client.py
+python sniff_tcp_session.py   # kuuntele sekvenssinumerot
+python tcp_hijack.py          # lähetä väärennetty paketti oikealla seq/ack-numerolla
+TCP SYN Flood (turvallinen simulaatio)
+sudo python simple_tree_top.py
+PYTHONPATH=: ryu-manager main.py
+sudo python3 tree_topology.py
+hping3 -S -p 80 --flood --rand-source <target>      # oikea SYN flood (vain omassa/luvallisessa ympäristössä!)
+Oma lisäys
+Yhteinen juurisyy kaikille kolmelle: ARP/ICMP/TCP eivät sisällä kryptografista todennusta lähettäjästä.
+Suojautuminen:
+ARP: Dynamic ARP Inspection (DAI) kytkimillä, staattiset ARP-taulut kriittisissä koneissa.
+Hijacking: TLS/SSH-salaus (sisältö ei paljastu vaikka seq-numero arvattaisiin).
+SYN Flood: SYN cookies, rate limiting palomuurilla.
+netstat -ant / ss -ant nopeaan TCP-yhteyksien tilan tarkastukseen hyökkäyksen aikana.
 
-- **RFID/NFC-teknologioita** on useita eri taajuuksilla ja suojaustasoilla —
-  kaikki kortit eivät ole luettavissa samalla lukijalla/sovelluksella
-  (esim. puhelimen NFC Tools -sovellus ei lue kaikkia korttityyppejä).
-- **APDU (Application Protocol Data Unit)** — ISO/IEC 7816-4 -standardin mukainen
-  viestiformaatti älykortin ja lukijan välillä:
-  - Komento-APDU: `CLA` (luokka) + `INS` (käsky) + `P1, P2` (parametrit) +
-    valinnainen `Lc` (datan pituus) + `Data` + `Le` (odotetun vastauksen pituus)
-  - Vastaus-APDU: data + statustavut `SW1 SW2`, joista `90 00` = onnistui
-- **Relay-hyökkäys**: hyökkääjä ei murra salausta, vaan välittää APDU-viestit
-  reaaliaikaisesti kortin ja lukijan välillä pidemmän matkan yli (esim. varas
-  lukee kortin uhrin taskusta ja välittää tiedot etäällä olevalle lukijalle).
-- RFID-lompakot/korttikotelot suojaavat passiivista etälukua vastaan.
-- Tunnettu tapaus: **Vision by VingCard -lukkojärjestelmän** suunnitteluvirhe
-  (F-Secure, 2018) mahdollisti "Master Keyn" rakentamisen, joka avasi minkä
-  tahansa saman järjestelmän hotellihuoneen yhden vierasavaimen datan pohjalta.
+### 6. WiFi-tiedustelu: airmon-ng / airodump-ng / mdk4 (H6)
+Monitor mode & peruskuuntelu
+sudo airmon-ng check kill                 # tapa häiritsevät prosessit (NetworkManager yms.)
+sudo airmon-ng start wlan0                # käynnistä monitor mode (wlan0 -> wlan0mon)
+sudo airmon-ng stop wlan0mon              # palauta normaalitila
+iwconfig                                  # tarkista liitäntä monitor-tilassa
+airodump-ng — tiedustelu
+sudo airodump-ng wlan0mon
+sudo airodump-ng wlan0mon -w scan --manufacturer --wps --band abg      # koko skannaus, kaikki kanavat
+sudo airodump-ng wlan0mon -w scanc11 --manufacturer --wps -c 11        # rajaa yhteen kanavaan (paljastaa lisää clienttejä!)
+sudo airodump-ng wlan0mon --bssid <AP-MAC> -c <kanava> -w handshake    # kohdista yhteen AP:iin, WPA-kättelyn kaappaukseen
 
-### Oma lisäys
-- RFID/NFC-taajuudet kannattaa muistaa karkeasti kolmeen luokkaan:
-  - **LF (125 kHz):** vanhat kulkukortit, eläinsirut — helposti kloonattavissa,
-    ei juuri salausta.
-  - **HF (13,56 MHz):** NFC, Mifare-kortit (bussikortit, kulkutunnisteet,
-    kirjastokortit) — osa käyttää salausta (esim. Mifare DESFire), osa ei
-    (Mifare Classic, joka on tunnetusti murrettavissa).
-  - **UHF (860–960 MHz):** pitkän kantaman tunnisteet, logistiikka/varastot.
-- Käytännön puolustuskeino relay-hyökkäystä vastaan: RFID-suojattu lompakko/kotelo
-  tai kortin pitäminen offline-tilassa (osa puhelimista/korteista tukee tätä),
-  koska relay-hyökkäys vaatii fyysisen kantaman sisällä olevan lukijan.
+Sarakkeista: BSSID = AP:n MAC, STATION = asiakaslaitteen MAC (älä sekoita näitä keskenään), PWR = signaalivoimakkuus, CH = kanava, PROBES = laitteen aiemmin käyttämät/muistamat SSID:t (vuotaa vaikka laite ei yhdistettynä).
 
----
+Deauth-hyökkäys (piilotetun SSID:n paljastus / handshake-kaappaus)
+sudo aireplay-ng --deauth 10 -a <AP-BSSID> wlan0mon                    # aircrack-ng-paketin deauth
+sudo aireplay-ng --deauth 10 -a <AP-BSSID> -c <client-MAC> wlan0mon    # kohdista yhteen clientiin
+sudo mdk4 wlan0mon d -b blacklist.txt                                  # massadeauth
+sudo mdk4 wlan0mon p -t <AP-BSSID> -f wordlist.txt                     # probe-flood: paljastaa piilotetun SSID:n
+WPA-kättelyn murto handshake-tiedostosta
+aircrack-ng -w rockyou.txt -b <AP-BSSID> handshake-01.cap
+hashcat -m 22000 handshake.hc22000 rockyou.txt                        # nopeampi GPU-pohjainen vaihtoehto
+Oma lisäys
+802.11 management-kehykset (beacon, deauth, probe) ovat suojaamattomia ennen PMF/802.11w:tä → perinteinen deauth ei toimi jos AP pakottaa PMF:n.
+Passiivinen (pelkkä airodump-ng) vs. aktiivinen (deauth/mdk4) tiedustelu: passiivinen ei jätä jälkeä mutta ei näe piilotettua SSID:tä ilman, että joku liittyy; aktiivinen tehokkaampi mutta huomattavissa/lokiutuu.
+wifi-rockyou.txt-tyyppiset sanalistat (/usr/share/wordlists/rockyou.txt) ovat CTF:n peruslista brute-forceen.
+Muista aina tarkistaa iwconfig/airmon-ng ennen ja jälkeen jokaisen komennon — moni CTF-tehtävä kaatuu väärään liitäntänimeen (wlan0 vs wlan0mon).
 
-## 5. ARP-myrkytys, ICMP Spoofing ja TCP Session Hijacking (H5)
+### 7. Beacon-kehykset & yleinen 802.11-analyysi (H7)
+Beacon-kehys paljastaa passiivisesti ilman kirjautumista: SSID, BSSID (→ valmistaja → tunnetut haavoittuvuudet mallikohtaisesti), kanava.
+Kanava+BSSID riittää kohdistamaan jatkotoimet (deauth, handshake-kaappaus) oikealle taajuudelle/laitteelle.
+Wiresharkissa 802.11-tallenteen pikatarkastus:
+wlan.fc.type_subtype == 0x08       # Beacon
+wlan.fc.type_subtype == 0x04       # Probe Request
+wlan.fc.type_subtype == 0x05       # Probe Response
+wlan.fc.type_subtype == 0x0c       # Deauthentication
+wlan_mgt.ssid                      # SSID-kenttä
+wlan.bssid == <mac>
 
-- **ARP-myrkytys (ARP poisoning / MITM):** hyökkääjä lähettää vääriä ARP-vastauksia,
-  jotka saavat kaksi konetta luulemaan, että toisen IP-osoite kuuluu hyökkääjän
-  MAC-osoitteeseen. Tämän jälkeen liikenne kulkee hyökkääjän kautta, vaikka
-  osapuolet luulevat kommunikoivansa suoraan keskenään → mahdollistaa mm.
-  salasanojen sieppaamisen (esim. `sshesame` väärän SSH-palvelimen simulointiin).
-- **ICMP Spoofing:** ICMP (ping) -liikenne ei sisällä mitään todennusta — kuka
-  tahansa verkossa voi väärentää ICMP-viestin näyttämään siltä, että se tulee
-  toiselta koneelta, eikä vastaanottaja pysty tätä havaitsemaan.
-- **TCP Session Hijacking:** kun hyökkääjä kuuntelee kahden koneen välistä TCP-
-  istuntoa, se näkee istunnon tunnistetiedot (mm. sekvenssinumerot) ja voi niiden
-  avulla lähettää oman paketin niin, että se näyttää tulevan toiselta laillisilta
-  osapuolelta.
-- **TCP SYN Flood:** palvelunestohyökkäys (DoS/DDoS), jossa lähetetään suuri
-  määrä SYN-paketteja avaamatta yhteyttä loppuun → kohde varaa resursseja jokaista
-  puolivalmista yhteyttä varten ja ruuhkautuu.
-- Ympäristönä käytetään usein **Mininet**-verkkoemulaattoria + **Ryu**-SDN-
-  kontrolleria harjoitusten turvalliseen ajamiseen ilman oikeaa verkkoa.
-
-### Oma lisäys
-- Kaikki kolme hyökkäystä (ARP-myrkytys, ICMP spoofing, TCP hijacking) perustuvat
-  samaan perusongelmaan: **vanhat verkkoprotokollat (ARP, ICMP, TCP) eivät
-  sisällä kryptografista todennusta** siitä, kuka viestin oikeasti lähetti —
-  ne luottavat siihen, että osoitetiedot ovat totta.
-- Käytännön suojautumiskeinoja, jotka kannattaa osata mainita analyysissä:
-  - ARP-myrkytystä vastaan: **Dynamic ARP Inspection (DAI)** kytkimillä,
-    staattiset ARP-taulukot kriittisissä järjestelmissä, 802.1X-todennus.
-  - Session hijackingia vastaan: **TLS/SSH-salaus** (istunto ei ole enää
-    kaapattavissa pelkällä sekvenssinumeroiden arvauksella, koska sisältö
-    on salattu eikä pelkkä paketin uudelleenlähetys riitä ilman avaimia).
-  - SYN Floodia vastaan: **SYN cookies**, rate limiting, palomuurin/kuormantasaajan
-    tason suodatus.
-
----
-
-## 6. WiFi-tiedustelu (H6)
-
-- **airmon-ng**: asettaa WiFi-sovittimen monitorointitilaan (`sudo airmon-ng
-  start wlan0`) — mahdollistaa kaiken ympäröivän liikenteen passiivisen kuuntelun,
-  ei vain omaan verkkoon liittyvän.
-- **airodump-ng**: kerää tiedot näkyvistä tukiasemista ja asiakaslaitteista.
-  - `sudo airodump-ng wlan0mon -w tallennus --manufacturer --wps --band abg`
-  - Rajaus yhteen kanavaan (`-c <kanava>`) voi paljastaa laitteita, jotka eivät
-    näy yleisessä (kaikki kanavat kattavassa) skannauksessa.
-- Keskeiset tiedot, jotka passiivisesta kuuntelusta selviävät **ilman kirjautumista
-  verkkoon**:
-  - Access Pointin kanava ja BSSID (MAC)
-  - Asiakaslaitteiden MAC-osoitteet (huom: **AP ≠ client**, näitä ei pidä sekoittaa)
-  - **Probe-pyynnöt**: laitteen aiemmin käyttämät/muistamat verkkonimet näkyvät,
-    vaikka laite ei ole parhaillaan yhteydessä mihinkään — tietovuoto laitteen
-    historiasta.
-  - Piilotetun SSID:n paljastaminen on mahdollista deauth-hyökkäyksellä
-    (`mdk4 wlan0mon p -t <BSSID> -f sanalista.txt`), joka pakottaa laitteen
-    lähettämään uudelleen yhdistymispyynnön paljastaen verkon nimen.
-- **Keskeinen oivallus:** WLAN-turvallisuutta ei voi koskaan perustaa tietojen
-  piilottamiseen (security through obscurity), koska radioaallot leviävät
-  vapaasti ja ovat aina jonkun kuunneltavissa.
-
-### Oma lisäys
-- Deauth-hyökkäyksen perusidea (hyödyllinen H7-analyysiin): 802.11-standardin
-  **management-kehykset (mm. deauth/disassociate) eivät olleet alun perin
-  salattuja/todennettuja** (ennen 802.11w/PMF:ää), joten kuka tahansa kantaman
-  sisällä voi lähettää väärennetyn deauth-kehyksen minkä tahansa laitteen
-  nimissä ja katkaista sen yhteyden.
-- **PMF (Protected Management Frames, 802.11w)** on nykyaikainen suojaus juuri
-  tätä vastaan — jos verkko tukee ja pakottaa PMF:n, deauth-hyökkäykset
-  perinteisellä tavalla eivät enää toimi.
-- Hyödyllinen yhteenveto passiivisen vs. aktiivisen tiedustelun erosta:
-  - **Passiivinen** (vain kuuntelu, `airodump-ng` ilman injektiota): ei jätä jälkeä,
-    mutta rajallinen (ei näe piilotettuja SSID:tä ilman, että joku liittyy).
-  - **Aktiivinen** (esim. deauth piilotetun SSID:n paljastamiseksi): tehokkaampi,
-    mutta huomattavissa/lokiutuvissa ja usein laitonta ilman lupaa.
-
----
-
-## 7. Beacon-kehykset ja hallintaliikenne (H7 oma analyysi -pohja)
-
-- **Beacon-kehykset**: Access Pointin jatkuvasti lähettämät "mainokset", jotka
-  paljastavat ilman mitään kirjautumista:
-  - SSID (verkon nimi)
-  - BSSID (laitteen MAC, josta voi päätellä valmistajan ja usein myös
-    reititinmallin)
-  - Käytetty kanava
-- Nämä ovat **management-kehyksiä (802.11 Management frames)**, jotka ovat
-  lähtökohtaisesti suojaamattomia — tiedon saa täysin passiivisesti.
-- **Toimintakelpoisuus (actionability):** kanava + BSSID riittää kohdistamaan
-  jatkotoimet (deauth, kättelyn kaappaus) juuri oikealle laitteelle/taajuudelle;
-  valmistajatieto taas auttaa löytämään laitekohtaisia tunnettuja haavoittuvuuksia.
-
----
-
-## Yhteenveto: Punainen lanka koko kurssin yli
-
-1. **Fyysinen kerros vuotaa aina tietoa** (H1, H3, H6): radioaallot, signaalit ja
-   kehykset ovat lähtökohtaisesti kaikkien kuunneltavissa — ei voida estää,
-   vain hidastaa tai salata sisältö.
-2. **Vanhat protokollat (ARP, ICMP, 802.11 management, osin TCP) eivät sisällä
-   todennusta** (H5, H6) → spoofing- ja hijacking-hyökkäykset perustuvat
-   luottamukseen, ei tekniseen murtamiseen.
-3. **Salaus ratkaisee sisällön, ei metadataa** (H2, H7): vaikka TLS/QUIC
-   suojaa itse datan, DNS-kyselyt, SNI, beacon-kehykset ja probe-pyynnöt
-   paljastavat silti paljon käyttäytymisestä.
-4. **Työkaluketju tiedusteluun:**
-   - Radiotaajuudet: WebSDR → rtl_433 → URH
-   - IP-liikenne: Wireshark (suodattimet: dns, tls.handshake, icmp)
-   - WiFi: airmon-ng → airodump-ng → (mdk4 deauth tarvittaessa)
-   - NFC/RFID: NFC-lukijasovellukset / APDU-analyysi
-5. **Puolustus ei koskaan perustu piilotteluun** — vaan vahvaan salaukseen,
-   todennukseen (esim. PMF, DAI, SYN cookies) ja fyysiseen suojaukseen
-   (RFID-lompakot).
-
+### Y. Muuta.
+Tavoite	Työkalu / komento
+Passiivinen pakettikaappaus	tcpdump, wireshark, tshark
+Radiosignaalin dekoodaus (IoT, 433 MHz)	rtl_433
+Radiosignaalin manuaalinen bittianalyysi	urh
+WiFi-monitorointi	airmon-ng, airodump-ng
+Deauth / piilotetun SSID:n paljastus	aireplay-ng, mdk4
+WPA-kättelyn murto	aircrack-ng, hashcat -m 22000
+ARP-myrkytys	arpspoof, ettercap, sshesame
+ICMP/TCP spoofaus	hping3, räätälöidyt Python-skriptit (scapy)
+NFC/RFID-luku	NFC Tools (mobiili), libnfc (nfc-list), mfoc
+Host/porttiskannaus	nmap
 
 ## a) Analysoi signaali.
 
