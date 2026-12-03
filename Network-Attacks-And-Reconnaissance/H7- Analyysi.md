@@ -285,7 +285,7 @@ wireshark wpa-Induction.pcap
 
 #### 
 
-Tämä valitsemani signaalij pätkä sisältää 802.11 -standardin mukaista langatonta liikennettä. Koska analysoitavana ei ollut omaa verkkoni, tutkiminen ja sen julkaisu on turvallista ilman, että kenenkään oikeita tietoja päätyy julkiseen repooni. Analyysityökaluna käytin ainoastaan Wiresharkia.
+Tämä valitsemani signaalin pätkä sisältää 802.11 -standardin mukaista langatonta liikennettä. Koska analysoitavana ei ollut omaa verkkoni, tutkiminen ja sen julkaisu on turvallista ilman, että kenenkään oikeita tietoja päätyy julkiseen repooni. Analyysityökaluna käytin ainoastaan Wiresharkia.
 
 Wiresharkista näin heti, että suurin osa liikenteestä on niin sanottuja Beacon -kehyksiä. Ne ovat tukiaseman ````Access Point```` lähettämiä ````"mainoksia"````, joilla se kertoo verkosta kaikille lähialueen laitteille. Pelkästään näitä kehyksiä tutkimalla selvisi erittäin nopeasti:
 
@@ -297,7 +297,7 @@ Wiresharkista näin heti, että suurin osa liikenteestä on niin sanottuja Beaco
 * Kanava: Kanava, jolla verkko toimii
 ````
 
-Kyllä on. Tämä ongelma on itse asiassa erittäin hyvä esimerkki siitä, miksi langattoman verkon tiedustelu on niin tehokasta. Pelkästään passiivisesti kuuntelemalla (ilman että kirjautuu verkkoon tai lähettää itse mitään) saa selville verkon rakenteen kannalta kriittiset tiedot. Tieto on toimintakelpoista, koska:
+Tämä ongelma on itse asiassa erittäin hyvä esimerkki siitä, miksi langattoman verkon tiedustelu on niin tehokasta. Pelkästään passiivisesti kuuntelemalla (ilman että kirjautuu verkkoon tai lähettää itse mitään) saa selville verkon rakenteen kannalta kriittiset tiedot. Tieto on toimintakelpoista, koska:
 
 * Kanavan ja BSSID:n avulla hyökkääjä voi kohdistaa jatkotoimenpiteet (kuten deauth-hyökkäyksen tai kättelyn kaappauksen) juuri oikealle taajuudelle ja laitteelle.
 
