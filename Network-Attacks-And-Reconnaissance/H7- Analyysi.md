@@ -258,7 +258,7 @@ Tässä on mielestäni erittäin hyvä esimerkki siitä, miksi langattoman verko
 
 ## Lähteet:
 
-* https://wiki.wireshark.org/SampleCaptures'
+* https://wiki.wireshark.org/SampleCaptures
 * https://terokarvinen.com/verkkoon-tunkeutuminen-ja-tiedustelu/
 * Claude Sonnet 5 Low
 
