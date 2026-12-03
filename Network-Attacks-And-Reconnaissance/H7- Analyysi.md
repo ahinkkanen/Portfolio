@@ -1,7 +1,9 @@
 # H7 Analyysi
 
 
-## x) Luntti.
+## x) Luntti. (Tehtävässä hyödynnetty Claude Sonnet 5 Low -kielimallia luomaan cheatsheet).
+
+
 
 ### 1. Radiospektri & WebSDR / ADS-B (H1)
 Spektri: radioaallot (FM/AM) → mikroaallot (BT/WiFi/4G/5G) → IR → röntgen/sädehoito.
@@ -256,4 +258,7 @@ Tässä on mielestäni erittäin hyvä esimerkki siitä, miksi langattoman verko
 
 ## Lähteet:
 
+* https://wiki.wireshark.org/SampleCaptures'
+* https://terokarvinen.com/verkkoon-tunkeutuminen-ja-tiedustelu/
+* Claude Sonnet 5 Low
 
