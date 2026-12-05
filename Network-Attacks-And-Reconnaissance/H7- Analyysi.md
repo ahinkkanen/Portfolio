@@ -340,7 +340,6 @@ Tässä on mielestäni erittäin hyvä esimerkki siitä, miksi langattoman verko
 
 ## Lähteet:
 
-* https://wiki.wireshark.org/SampleCaptures
-* https://terokarvinen.com/verkkoon-tunkeutuminen-ja-tiedustelu/
 * Claude Sonnet 5 Low
-
+* Karvinen, T. 2026. Verkkoon tunkeutuminen ja tiedustelu. Luettavissa: https://terokarvinen.com/verkkoon-tunkeutuminen-ja-tiedustelu/. Luettu: 2.12.2026.
+* Wireshark. SampleCaptures. Luettavissa: https://wiki.wireshark.org/SampleCaptures. Luettu: 2.12.2026
