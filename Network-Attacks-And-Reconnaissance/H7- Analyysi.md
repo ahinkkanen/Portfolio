@@ -1,7 +1,9 @@
 # H7 Analyysi
 
 
-## x) Luntti. (Tehtävässä hyödynnetty Claude Sonnet 5 Low -kielimallia luomaan cheatsheet).
+## x) Luntti. 
+
+### (Tehtävässä hyödynnetty Claude Sonnet 5 Low -kielimallia luomaan cheatsheet).
 
 ---
 
