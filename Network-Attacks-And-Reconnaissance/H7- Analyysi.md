@@ -412,7 +412,7 @@ Ohjelman GUI aukeaa.
 4. Jos bittijono näyttää kohinalta, kokeile yläpalkin **"Autodetect"**-nappia ennen manuaalista säätöä.
 5. Kun bitit näyttävät selkeältä toistuvalta kuviolta (ei satunnaiselta), siirry seuraavaan vaiheeseen (2.4).
 
-### 2.4 Bittijonon muunto ASCII-tekstiksi — TÄYSI ESIMERKKI
+### 2.4 Bittijonon muunto ASCII-tekstiksi 
 
 Oletetaan että sait URH:sta/rtl_433:sta tämän bittijonon (kopioi se talteen, esim. Muistioon):
 ```
